@@ -2,13 +2,16 @@
 import {
   EyeIcon,
   LockIcon,
+  PauseIcon,
   PencilIcon,
+  PlayIcon,
   PlusIcon,
+  PowerIcon,
   RefreshCwIcon,
   Volume2Icon,
   VolumeXIcon,
 } from '@lucide/vue'
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import EmptyState from '@/components/states/EmptyState.vue'
 import { Badge } from '@/components/ui/badge'
@@ -33,7 +36,7 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
-import { api, ApiError } from '@/lib/api'
+import { api, ApiError, type WizardToggles } from '@/lib/api'
 
 // live mirror of the orchestrator's state; persona edits round-trip through
 // orc's authenticated write API and land as commits in its repo
@@ -94,6 +97,29 @@ const suppressions = ref<Suppression[]>([])
 const personas = ref<Persona[]>([])
 const headerAvatarOk = ref(true)
 
+// kill switches: wizard-wide + per-agent; writes go through orc's authed API,
+// pulses stop before spending anything and still log 'disabled' ticks
+const toggles = ref<WizardToggles | null>(null)
+const wizardOn = computed(() => toggles.value?.wizard !== false)
+const agentOn = (name: string) => toggles.value?.agents[name] !== false
+const togglePending = ref<string | null>(null)
+
+async function setToggle(target: string, enabled: boolean) {
+  togglePending.value = target
+  try {
+    toggles.value = await api.wizardSetToggle(target, enabled)
+    if (target === 'wizard') {
+      toast.success(enabled ? 'Wizard resumed — heartbeats run again' : 'Wizard paused — every pulse now skips')
+    } else {
+      toast.success(`${target} ${enabled ? 'resumed' : 'paused'}`)
+    }
+  } catch (e) {
+    if (e instanceof ApiError) toast.error(e.message)
+  } finally {
+    togglePending.value = null
+  }
+}
+
 // event chimes: opt-out persists; browsers reject play() before the first
 // user interaction, so failures are swallowed rather than fought
 const soundOn = ref(localStorage.getItem('wizard-sound') !== 'off')
@@ -123,12 +149,13 @@ async function load(silent = false) {
   if (!silent) loading.value = true
   unreachable.value = false
   try {
-    const [health, p, t, s, per] = await Promise.all([
+    const [health, p, t, s, per, tog] = await Promise.all([
       api.wizard<{ name: string }>('health'),
       api.wizard<Pulse[]>('pulses'),
       api.wizard<Ticket[]>('tickets'),
       api.wizard<Suppression[]>('suppressions'),
       api.wizard<Persona[]>('personas'),
+      api.wizard<WizardToggles>('toggles'),
     ])
     name.value = health.name
     pulses.value = p
@@ -136,6 +163,7 @@ async function load(silent = false) {
     tickets.value = t
     suppressions.value = s
     personas.value = per
+    toggles.value = tog
   } catch (e) {
     unreachable.value = true
     if (e instanceof ApiError && e.status !== 502) toast.error(e.message)
@@ -249,6 +277,8 @@ const STATUS_CLASS: Record<string, string> = {
   clean: 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
   'dry-run': 'bg-muted text-muted-foreground',
   'skipped-lock': 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+  disabled: 'bg-destructive/10 text-destructive/80',
+  'skipped-disabled': 'bg-muted text-muted-foreground',
   error: 'bg-destructive/15 text-destructive',
   timeout: 'bg-destructive/15 text-destructive',
   running: 'bg-primary/15 text-primary',
@@ -292,6 +322,16 @@ const STATE_CLASS: Record<string, string> = {
         </div>
       </div>
       <div class="ml-auto flex items-center gap-1">
+        <Button
+          :variant="wizardOn ? 'outline' : 'destructive'"
+          size="sm"
+          :disabled="togglePending === 'wizard' || !toggles"
+          :title="wizardOn ? 'Pause everything — every heartbeat skips until resumed' : 'Resume all heartbeats'"
+          @click="setToggle('wizard', !wizardOn)"
+        >
+          <PowerIcon />
+          {{ wizardOn ? 'Running' : 'Paused' }}
+        </Button>
         <Button variant="outline" size="sm" @click="createOpen = true">
           <PlusIcon />
           New agent
@@ -328,27 +368,56 @@ const STATE_CLASS: Record<string, string> = {
     </EmptyState>
 
     <template v-else>
+      <div
+        v-if="!wizardOn"
+        class="flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+      >
+        <PowerIcon class="size-4 shrink-0" />
+        <span>
+          Everything is paused — timers still tick but every pulse skips and logs
+          <code class="font-mono text-xs">disabled</code>. Hit Running to resume.
+        </span>
+      </div>
+
       <!-- Personas -->
       <section class="space-y-2">
         <h2 class="text-base font-semibold tracking-wide">Personas</h2>
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Card v-for="p in personas" :key="p.name" class="gap-2 p-3">
+          <Card
+            v-for="p in personas"
+            :key="p.name"
+            class="gap-2 p-3"
+            :class="agentOn(p.name) && wizardOn ? '' : 'opacity-60'"
+          >
             <div class="flex items-center gap-2">
               <img
                 v-if="p.avatar"
                 :src="`/api/wizard/avatars/${p.avatar}`"
                 alt=""
                 class="size-14 rounded [image-rendering:pixelated]"
+                :class="agentOn(p.name) ? '' : 'grayscale'"
               />
               <div class="flex flex-col leading-tight">
                 <span class="text-sm font-medium">{{ p.character || p.name }}</span>
                 <span v-if="p.character" class="text-[10px] text-muted-foreground">{{ p.name }}</span>
               </div>
+              <Badge v-if="!agentOn(p.name)" variant="destructive" class="text-[10px]">paused</Badge>
               <Badge variant="secondary" class="text-[10px]">{{ p.model }}</Badge>
               <Badge variant="outline" class="text-[10px]">{{ p.effort }}</Badge>
               <span class="ml-auto text-[10px] text-muted-foreground">
                 {{ Math.round(p.timeout_s / 60) }}m cap
               </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                class="size-6"
+                :disabled="togglePending === p.name || !toggles"
+                :title="agentOn(p.name) ? `Pause ${p.name} — its pulses and replies wait` : `Resume ${p.name}`"
+                @click="setToggle(p.name, !agentOn(p.name))"
+              >
+                <PauseIcon v-if="agentOn(p.name)" class="size-3" />
+                <PlayIcon v-else class="size-3" />
+              </Button>
               <Button
                 variant="ghost"
                 size="icon"

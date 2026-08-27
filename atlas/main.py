@@ -334,7 +334,15 @@ async def create_comment(task_id: int, req: CreateCommentReq) -> dict:
 
 ORC_API = os.environ.get("ORC_API", "http://10.42.0.1:3050")
 ORC_API_TOKEN = os.environ.get("ORC_API_TOKEN", "")
-_WIZARD_ROUTES = {"health", "pulses", "tickets", "suppressions", "personas", "avatars"}
+_WIZARD_ROUTES = {
+    "health",
+    "pulses",
+    "tickets",
+    "suppressions",
+    "personas",
+    "avatars",
+    "toggles",
+}
 _WIZARD_NAME = re.compile(r"^[a-z0-9-]+$")
 
 
@@ -434,6 +442,12 @@ async def wizard_edit_persona(name: str, payload: dict):
     if not _WIZARD_NAME.match(name):
         raise HTTPException(404, detail="bad persona name")
     return await _wizard_write(f"personas/{name}", payload)
+
+
+@app.post("/api/wizard/toggles")
+async def wizard_set_toggle(payload: dict):
+    # kill switches: wizard-wide or per-agent; orc validates the target
+    return await _wizard_write("toggles", payload)
 
 
 # ── Sync ─────────────────────────────────────────────────────────────────────
