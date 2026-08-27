@@ -268,3 +268,46 @@ def test_wizard_write_disabled_without_token(client, monkeypatch):
 
     monkeypatch.setattr(main_mod, "ORC_API_TOKEN", "")
     assert client.post("/api/wizard/personas/x", json={}).status_code == 503
+
+
+def test_wizard_toggles_proxy(client, monkeypatch):
+    import io
+    import json as jsonlib
+    import urllib.request
+
+    from atlas import main as main_mod
+
+    class FakeResp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    calls = []
+
+    def fake_urlopen(url_or_req, timeout=None):
+        calls.append(url_or_req)
+        return FakeResp(
+            jsonlib.dumps({"wizard": False, "agents": {"log-scan": True}}).encode()
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    # GET rides the standard allowlist
+    r = client.get("/api/wizard/toggles")
+    assert r.status_code == 200 and r.json()["wizard"] is False
+
+    # POST forwards with the shared bearer token, never exposing it to the browser
+    monkeypatch.setattr(main_mod, "ORC_API_TOKEN", "sekrit")
+    r = client.post("/api/wizard/toggles", json={"target": "wizard", "enabled": False})
+    assert r.status_code == 200 and r.json()["wizard"] is False
+    fwd = calls[-1]
+    assert fwd.full_url == "http://10.42.0.1:3050/api/toggles"
+    assert fwd.headers["Authorization"] == "Bearer sekrit"
+    assert jsonlib.loads(fwd.data) == {"target": "wizard", "enabled": False}
+
+    # writes stay off entirely without the token
+    monkeypatch.setattr(main_mod, "ORC_API_TOKEN", "")
+    r = client.post("/api/wizard/toggles", json={"target": "wizard", "enabled": True})
+    assert r.status_code == 503

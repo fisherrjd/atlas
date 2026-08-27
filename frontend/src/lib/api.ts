@@ -10,6 +10,11 @@ import type {
   TaskComment,
 } from '@/types'
 
+export interface WizardToggles {
+  wizard: boolean
+  agents: Record<string, boolean>
+}
+
 export class ApiError extends Error {
   readonly status: number
 
@@ -110,9 +115,14 @@ export const api = {
   sync: () => req<SyncResult>('/api/sync', { method: 'POST' }),
 
   wizard: <T>(
-    route: 'health' | 'pulses' | 'tickets' | 'suppressions' | 'personas',
+    route: 'health' | 'pulses' | 'tickets' | 'suppressions' | 'personas' | 'toggles',
     limit = 50,
   ) => req<T>(`/api/wizard/${route}?limit=${limit}`),
+  wizardSetToggle: (target: string, enabled: boolean) =>
+    req<WizardToggles>('/api/wizard/toggles', {
+      method: 'POST',
+      body: JSON.stringify({ target, enabled }),
+    }),
   wizardAvatars: () =>
     req<{ file: string; assigned_to: string | null }[]>('/api/wizard/avatars'),
   wizardJob: (id: string) =>
