@@ -1,4 +1,4 @@
-# atlas
+# kanban
 
 Personal project tracker: a kanban board of all my side projects, synced from
 GitHub, with per-project task boards and notes. Single-user, runs on the
@@ -60,8 +60,8 @@ kanban** (custom columns) → **tasks**.
 
 ## Data
 
-SQLite at `./atlas.sqlite` (override with `ATLAS_DB`; a future deploy mounts
-`/data/atlas.sqlite`). Migrations are by hand — this state is cheap: worst
+SQLite at `./kanban.sqlite` (override with `KANBAN_DB`; a future deploy mounts
+`/data/kanban.sqlite`). Migrations are by hand — this state is cheap: worst
 case, delete the file, resync, and redo your columns.
 
 Seeding the repo groups (the UI's "New project" dialog does the same):

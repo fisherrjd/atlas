@@ -3,10 +3,10 @@
 result*
 .vite/
 
-# atlas data
-atlas.sqlite
-atlas.sqlite-wal
-atlas.sqlite-shm
+# kanban data
+kanban.sqlite
+kanban.sqlite-wal
+kanban.sqlite-shm
 backups/
 
 # bun

@@ -6,7 +6,7 @@ __pycache__
 tests/
 frontend/node_modules
 frontend/dist
-atlas.sqlite*
+kanban.sqlite*
 backups/
 result*
 *.md

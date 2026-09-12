@@ -1,8 +1,8 @@
-"""SQLite persistence for atlas.
+"""SQLite persistence for kanban.
 
 Single module-level connection (single-user app; all FastAPI routes are async
 and run on one event-loop thread, so access is serialized). Schema is created
-at import. ``ATLAS_DB`` picks the database file; migrations are by hand —
+at import. ``KANBAN_DB`` picks the database file; migrations are by hand —
 this app's state is cheap to rebuild (delete the file and resync).
 
 Hierarchy: projects (grid on the main page) → columns (each project's own
@@ -17,8 +17,8 @@ import os
 import sqlite3
 from pathlib import Path
 
-BASE_DIR = Path(os.environ.get("ATLAS_BASE", Path.cwd()))
-DB_PATH = Path(os.environ.get("ATLAS_DB", BASE_DIR / "atlas.sqlite"))
+BASE_DIR = Path(os.environ.get("KANBAN_BASE", Path.cwd()))
+DB_PATH = Path(os.environ.get("KANBAN_DB", BASE_DIR / "kanban.sqlite"))
 
 PROJECT_STATUSES = ("idea", "backlog", "active", "paused", "done")
 
@@ -300,15 +300,15 @@ def now_view() -> list[dict]:
 
 
 def backup(backup_dir: Path, stamp: str, keep: int = 14) -> Path:
-    """Copy the live database to backup_dir/atlas-<stamp>.sqlite; prune old copies."""
+    """Copy the live database to backup_dir/kanban-<stamp>.sqlite; prune old copies."""
     backup_dir.mkdir(parents=True, exist_ok=True)
-    target = backup_dir / f"atlas-{stamp}.sqlite"
+    target = backup_dir / f"kanban-{stamp}.sqlite"
     dest = sqlite3.connect(target)
     try:
         conn.backup(dest)
     finally:
         dest.close()
-    old = sorted(backup_dir.glob("atlas-*.sqlite"))[:-keep]
+    old = sorted(backup_dir.glob("kanban-*.sqlite"))[:-keep]
     for f in old:
         f.unlink()
     return target

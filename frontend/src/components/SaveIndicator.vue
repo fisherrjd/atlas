@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// autosave status line, from atlas's debounced notes save. drive it from
+// autosave status line, from kanban's debounced notes save. drive it from
 // whatever async write you do: saving → saved | error.
 defineProps<{ state: 'saved' | 'saving' | 'error' }>()
 

@@ -1,12 +1,12 @@
-# atlas — architecture notes
+# kanban — architecture notes
 
 Personal project tracker (kanban of projects synced from GitHub). Single-user,
 no auth, deployed nowhere yet (tailnet host runs it directly).
 
 ## Shape
 
-Mirrors chore-tracker: root `main.py` launcher → uvicorn `atlas.main:app` on
-**:3040** (reload in dev); flat package `atlas/` (`main.py` routes, `db.py`
+Mirrors chore-tracker: root `main.py` launcher → uvicorn `kanban.main:app` on
+**:3040** (reload in dev); flat package `kanban/` (`main.py` routes, `db.py`
 persistence, `sync.py` GitHub); `frontend/` is a Vue 3 SPA from app-template,
 vite dev on **:3041** proxying `/api` → 3040. In prod the backend serves
 `frontend/dist` same-origin (StaticFiles `/assets` mount + SPA catch-all
@@ -14,8 +14,8 @@ registered last) — no CORS anywhere, keep it that way.
 
 ## Conventions / gotchas
 
-- `atlas/db.py` reads `ATLAS_BASE` / `ATLAS_DB` and connects **at import
-  time**. Tests must set env vars before importing anything from `atlas`
+- `kanban/db.py` reads `KANBAN_BASE` / `KANBAN_DB` and connects **at import
+  time**. Tests must set env vars before importing anything from `kanban`
   (see `tests/conftest.py`). One module-level connection; all routes are
   async on one event loop, so access is serialized. Writes go through
   `with conn:` transactions.
@@ -38,7 +38,7 @@ registered last) — no CORS anywhere, keep it that way.
 - Sync uses the `gh` CLI via subprocess (authed on the host) — not the REST
   API. Owners list is `sync.OWNERS`.
 - Migrations: none. `CREATE TABLE IF NOT EXISTS` at import; schema changes are
-  hand-run `ALTER TABLE` (or delete `atlas.sqlite` and resync — state is cheap).
+  hand-run `ALTER TABLE` (or delete `kanban.sqlite` and resync — state is cheap).
 - Frontend inherits app-template conventions: HSL triplet tokens (don't let
   the shadcn CLI rewrite `src/assets/index.css`), icons from `@lucide/vue`,
   theme presets in `src/assets/themes/`. Drag-and-drop is `vuedraggable`

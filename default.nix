@@ -8,7 +8,7 @@
 
 }:
 let
-  name = "atlas";
+  name = "kanban";
   uvEnv = pkgs.uv-nix.mkEnv {
     inherit name; python = pkgs.python313;
     workspaceRoot = pkgs.hax.filterSrc { path = ./.; };
@@ -72,7 +72,7 @@ let
           echo "→ No frontend/dist. Building first..."
           ${scripts.build}/bin/build
         fi
-        uvicorn atlas.main:app --host 0.0.0.0 --port 3040
+        uvicorn kanban.main:app --host 0.0.0.0 --port 3040
       '';
     };
 

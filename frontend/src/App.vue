@@ -28,7 +28,7 @@ function isActive(to: string) {
           >
             <CompassIcon class="size-3.5" />
           </span>
-          Atlas
+          Kanban
         </RouterLink>
         <nav class="flex items-center gap-4 text-sm text-muted-foreground">
           <RouterLink
@@ -68,7 +68,7 @@ function isActive(to: string) {
       <div
         class="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4 text-xs text-muted-foreground"
       >
-        <span>atlas — built from app-template</span>
+        <span>kanban — built from app-template</span>
         <span class="inline-flex items-center gap-1.5" title="current theme">
           <span class="size-1.5 rounded-full bg-primary" />
           {{ theme }} · {{ mode }}

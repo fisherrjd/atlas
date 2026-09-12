@@ -45,7 +45,7 @@ wheels = [
 ]
 
 [[package]]
-name = "atlas"
+name = "kanban"
 version = "0.1.16"
 source = { editable = "." }
 dependencies = [

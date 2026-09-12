@@ -1,6 +1,6 @@
 import pytest
 
-from atlas import db
+from kanban import db
 from tests.conftest import add_repo
 
 

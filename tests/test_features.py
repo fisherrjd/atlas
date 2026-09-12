@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from atlas import db, sync
+from kanban import db, sync
 from tests.conftest import add_repo
 
 
@@ -75,8 +75,8 @@ def test_backup_creates_and_prunes(tmp_path):
     db.create_project("something")
     for i in range(3):
         db.backup(Path(tmp_path), f"2026072{i}", keep=2)
-    files = sorted(f.name for f in Path(tmp_path).glob("atlas-*.sqlite"))
-    assert files == ["atlas-20260721.sqlite", "atlas-20260722.sqlite"]
+    files = sorted(f.name for f in Path(tmp_path).glob("kanban-*.sqlite"))
+    assert files == ["kanban-20260721.sqlite", "kanban-20260722.sqlite"]
 
 
 # ── task description + source ─────────────────────────────────────────────────
@@ -224,7 +224,7 @@ def test_wizard_write_proxy(client, monkeypatch):
     import json as jsonlib
     import urllib.request
 
-    from atlas import main as main_mod
+    from kanban import main as main_mod
 
     class FakeResp(io.BytesIO):
         def __enter__(self):
@@ -264,7 +264,7 @@ def test_wizard_write_proxy(client, monkeypatch):
 
 
 def test_wizard_write_disabled_without_token(client, monkeypatch):
-    from atlas import main as main_mod
+    from kanban import main as main_mod
 
     monkeypatch.setattr(main_mod, "ORC_API_TOKEN", "")
     assert client.post("/api/wizard/personas/x", json={}).status_code == 503
@@ -275,7 +275,7 @@ def test_wizard_toggles_proxy(client, monkeypatch):
     import json as jsonlib
     import urllib.request
 
-    from atlas import main as main_mod
+    from kanban import main as main_mod
 
     class FakeResp(io.BytesIO):
         def __enter__(self):

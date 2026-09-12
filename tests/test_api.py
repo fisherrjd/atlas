@@ -1,4 +1,4 @@
-from atlas import sync
+from kanban import sync
 from tests.conftest import add_repo
 
 
@@ -20,7 +20,7 @@ def column(project: dict, name: str) -> dict:
 
 
 def test_project_kanban_flow(client):
-    p = client.post("/api/projects", json={"name": "atlas"}).json()
+    p = client.post("/api/projects", json={"name": "kanban"}).json()
     assert [c["name"] for c in p["columns"]] == ["Triage", "Todo", "Staffed", "In PR", "Done"]
 
     client.patch(f"/api/projects/{p['id']}/status", json={"status": "active"})
@@ -223,7 +223,7 @@ def test_comments_unknown_task_404(client):
 
 
 def test_comments_deleted_with_task(client):
-    from atlas import db
+    from kanban import db
 
     p = client.post("/api/projects", json={"name": "p"}).json()
     t = client.post(f"/api/columns/{column(p, 'Todo')['id']}/tasks", json={"title": "t"}).json()

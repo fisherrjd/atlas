@@ -1,8 +1,8 @@
 """Shared fixtures.
 
-``atlas.db`` reads ``ATLAS_BASE``/``ATLAS_DB`` and connects at *import time*,
-so both env vars are set before anything from ``atlas`` is imported. Tests run
-against a throwaway temp database, never the real ``atlas.sqlite``.
+``kanban.db`` reads ``KANBAN_BASE``/``KANBAN_DB`` and connects at *import time*,
+so both env vars are set before anything from ``kanban`` is imported. Tests run
+against a throwaway temp database, never the real ``kanban.sqlite``.
 """
 import os
 import tempfile
@@ -12,20 +12,20 @@ import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-os.environ["ATLAS_BASE"] = str(PROJECT_ROOT)
+os.environ["KANBAN_BASE"] = str(PROJECT_ROOT)
 
 # Guarded so a stray re-import can never repoint at a second temp dir.
-if "ATLAS_DB" not in os.environ:
-    _TMP_DIR = Path(tempfile.mkdtemp(prefix="atlas-tests-"))
-    os.environ["ATLAS_DB"] = str(_TMP_DIR / "atlas-test.sqlite")
+if "KANBAN_DB" not in os.environ:
+    _TMP_DIR = Path(tempfile.mkdtemp(prefix="kanban-tests-"))
+    os.environ["KANBAN_DB"] = str(_TMP_DIR / "kanban-test.sqlite")
 
 from starlette.testclient import TestClient  # noqa: E402
 
-from atlas import db  # noqa: E402
-from atlas.main import app  # noqa: E402
+from kanban import db  # noqa: E402
+from kanban.main import app  # noqa: E402
 
 # Sanity: the app must be using the temp database, not the real one.
-assert str(db.DB_PATH) == os.environ["ATLAS_DB"], db.DB_PATH
+assert str(db.DB_PATH) == os.environ["KANBAN_DB"], db.DB_PATH
 
 
 @pytest.fixture(autouse=True)

@@ -26,7 +26,7 @@ COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 # Application code
-COPY atlas/ ./atlas/
+COPY kanban/ ./kanban/
 COPY main.py ./
 
 # Built SPA from the first stage
@@ -41,4 +41,4 @@ ENV PATH="/app/.venv/bin:$PATH"
 
 EXPOSE 3040
 
-CMD ["uvicorn", "atlas.main:app", "--host", "0.0.0.0", "--port", "3040"]
+CMD ["uvicorn", "kanban.main:app", "--host", "0.0.0.0", "--port", "3040"]

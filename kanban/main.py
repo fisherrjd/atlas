@@ -17,11 +17,11 @@ from pydantic import BaseModel, Field
 
 from . import db, sync
 
-BASE_DIR = Path(os.environ.get("ATLAS_BASE", Path.cwd()))
+BASE_DIR = Path(os.environ.get("KANBAN_BASE", Path.cwd()))
 DIST = BASE_DIR / "frontend" / "dist"
-BACKUP_DIR = Path(os.environ.get("ATLAS_BACKUP_DIR", db.BASE_DIR / "backups"))
+BACKUP_DIR = Path(os.environ.get("KANBAN_BACKUP_DIR", db.BASE_DIR / "backups"))
 
-log = logging.getLogger("atlas")
+log = logging.getLogger("kanban")
 
 scheduler = AsyncIOScheduler()
 
@@ -43,8 +43,8 @@ async def _scheduled_backup() -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # hourly repo sync + nightly db backup; disable with ATLAS_AUTOSYNC=0
-    if os.environ.get("ATLAS_AUTOSYNC", "1") != "0":
+    # hourly repo sync + nightly db backup; disable with KANBAN_AUTOSYNC=0
+    if os.environ.get("KANBAN_AUTOSYNC", "1") != "0":
         scheduler.add_job(_scheduled_sync, "interval", hours=1)
         scheduler.add_job(_scheduled_backup, "cron", hour=3, minute=15)
         scheduler.start()
@@ -53,7 +53,7 @@ async def lifespan(_: FastAPI):
         scheduler.shutdown()
 
 
-app = FastAPI(title="Atlas", lifespan=lifespan)
+app = FastAPI(title="Kanban", lifespan=lifespan)
 
 # Serve built frontend assets; absent during dev/tests — skip gracefully.
 if (DIST / "assets").exists():
@@ -330,7 +330,7 @@ async def create_comment(task_id: int, req: CreateCommentReq) -> dict:
 # The orchestrator runs on the host; pods reach it via the flannel gateway
 # (10.42.0.1), same pattern as postgres. GETs are an open allowlist; persona
 # writes forward with a shared bearer token (ORC_API_TOKEN) that never reaches
-# the browser — atlas's own auth gates who can call them.
+# the browser — kanban's own auth gates who can call them.
 
 ORC_API = os.environ.get("ORC_API", "http://10.42.0.1:3050")
 ORC_API_TOKEN = os.environ.get("ORC_API_TOKEN", "")
