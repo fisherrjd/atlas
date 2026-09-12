@@ -1,6 +1,6 @@
 [project]
 name = "kanban"
-version = "0.1.20"
+version = "0.1.21"
 description = "Personal project tracker: kanban + planning for side projects, synced from GitHub"
 readme = "README.md"
 requires-python = ">=3.13"
